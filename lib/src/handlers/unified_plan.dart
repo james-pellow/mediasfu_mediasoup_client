@@ -122,7 +122,16 @@ class UnifiedPlan extends HandlerInterface {
       await pc.addTransceiver(kind: RTCRtpMediaType.RTCRtpMediaTypeVideo);
 
       RTCSessionDescription offer = await pc.createOffer({});
-      final parsedOffer = parse(offer.sdp!);
+
+      // Some codecs don't seem to show up until setLocalDescription is called.
+      await pc.setLocalDescription(offer);
+      final local = await pc.getLocalDescription();
+      final sdp = local?.sdp ?? offer.sdp;
+      if (sdp == null) {
+        throw ('local SDP is null');
+      }
+
+      final parsedOffer = parse(sdp);
       SdpObject sdpObject = SdpObject.fromMap(parsedOffer);
 
       RtpCapabilities nativeRtpCapabilities =
@@ -131,12 +140,10 @@ class UnifiedPlan extends HandlerInterface {
       Ortc.validateAndNormalizeRtpCapabilities(nativeRtpCapabilities);
 
       return nativeRtpCapabilities;
-    } catch (error) {
+    } finally {
       try {
         await pc.close();
-      } catch (error2) {}
-
-      rethrow;
+      } catch (error) {}
     }
   }
 
