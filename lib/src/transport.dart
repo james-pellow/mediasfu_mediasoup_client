@@ -724,7 +724,7 @@ class Transport extends EnhancedEventEmitter {
     });
 
     producer.on('@replacetrack', (data) {
-      final MediaStreamTrack track = data['track'];
+      final MediaStreamTrack? track = data['track'];
       final callback = data['callback'];
       final errback = data['errback'];
       _flexQueue.addTask(FlexTaskAdd(
